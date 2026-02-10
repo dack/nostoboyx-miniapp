@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EarnSpinner - ETC Creator</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap');
+
+        :root {
+            --primary-color: #007aff;
+            --background-color: #e0e5ec;
+            --text-color: #3d4a5e;
+            --text-light: #8e9aae;
+            --shadow-light: #ffffff;
+            --shadow-dark: #a3b1c6;
+            --success-color: #34c759;
+            --component-padding: 20px;
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #0a84ff;
+            --background-color: #2c2f38;
+            --text-color: #e0e5ec;
+            --text-light: #9fa8b8;
+            --shadow-light: #3a3d46;
+            --shadow-dark: #1e2025;
+            --success-color: #30d158;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        html { overscroll-behavior-y: contain; }
+        body { overscroll-behavior-y: contain; user-select: none; }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--background-color);
+            color: var(--text-color);
+            padding: 20px 15px 100px 15px;
+            transition: background-color 0.4s ease, color 0.4s ease;
+        }
+
+        .container { max-width: 500px; margin: 0 auto; padding-top: 40px; }
+        .page { display: none; animation: fadeIn 0.4s ease-out; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .top-controls {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 100;
+            pointer-events: none; 
+        }
+
+        .control-btn {
+            pointer-events: auto;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: none;
+            background: var(--background-color);
+            color: var(--text-color);
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .control-btn:active {
+            box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light);
+        }
+
+        .card {
+            background: var(--background-color);
+            border-radius: 20px;
+            padding: var(--component-padding);
+            margin-bottom: 25px;
+            box-shadow: 7px 7px 15px var(--shadow-dark), -7px -7px 15px var(--shadow-light);
+        }
+        .card-title { font-size: 18px; font-weight: 700; margin-bottom: 15px; color: var(--text-color); }
+        
+        .action-button {
+            width: 100%; padding: 16px; border: none; border-radius: 12px; font-size: 18px;
+            font-weight: 700; cursor: pointer; transition: all 0.2s ease; display: flex;
+            align-items: center; justify-content: center; gap: 10px; margin-top: 10px; text-decoration: none;
+        }
+        .action-button.primary {
+            background-color: var(--primary-color); color: white;
+            box-shadow: 4px 4px 8px var(--shadow-dark), -4px -4px 8px var(--shadow-light);
+        }
+        .action-button.primary:hover:not(:disabled) { box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light); }
+        .action-button:disabled { background: var(--text-light); color: var(--background-color); cursor: not-allowed; box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light); }
+        .action-button.completed { background-color: var(--success-color); color: white; }
+
+        .user-profile-card { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 10px;}
+        .profile-pic { width: 80px; height: 80px; border-radius: 50%; object-fit: cover; margin-bottom: 10px; box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light); transition: 0.3s; }
+        .user-name { font-size: 20px; font-weight: 700; }
+        .welcome-msg { font-size: 16px; color: var(--text-light); }
+        
+        .balance-display { text-align: center; margin-top: 15px;}
+        .balance-display .label { font-size: 16px; color: var(--text-light); }
+        .balance-display .amount { font-size: 44px; font-weight: 700; line-height: 1.2; color: var(--primary-color); }
+        .ads-counter { text-align: center; font-size: 16px; font-weight: 500; margin: 15px 0; }
+
+        .task-status-card { text-align: center; }
+        #task-instructions { font-size: 16px; font-weight: 500; margin-bottom: 10px; }
+        .wheel-container { position: relative; width: 280px; height: 280px; margin: 25px auto; display: flex; align-items: center; justify-content: center; }
+        .wheel { width: 100%; height: 100%; border-radius: 50%; position: relative; overflow: hidden; transition: transform 6s cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow: inset 5px 5px 10px var(--shadow-dark), inset -5px -5px 10px var(--shadow-light); }
+        .segment { position: absolute; width: 50%; height: 50%; transform-origin: 100% 100%; overflow: hidden; }
+        .wheel-text { 
+            position: absolute; 
+            color: var(--text-color); 
+            font-size: 18px;
+            font-weight: 700; 
+            text-shadow: 0px 0px 5px var(--shadow-light);
+        }
+        .pointer { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); width: 0; height: 0; border-left: 15px solid transparent; border-right: 15px solid transparent; border-top: 25px solid #ff4757; z-index: 10; margin-top: -15px; }
+
+        .special-tasks-wrapper { margin-top: 40px; }
+
+        .special-task-card { text-align: center; padding: 15px; margin-bottom: 20px; background: var(--background-color); box-shadow: 5px 5px 10px var(--shadow-dark), -5px -5px 10px var(--shadow-light); border-radius: 15px; }
+        .special-task-card h4 { font-size: 18px; margin-bottom: 5px; color: var(--primary-color); }
+        .special-task-card p { font-size: 14px; color: var(--text-light); margin-bottom: 15px; }
+
+        .modal-overlay { display: none; position: fixed; z-index: 2000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); backdrop-filter: blur(5px); align-items: center; justify-content: center; }
+        .modal-content { position: relative; padding: 30px; text-align: center; width: 90%; max-width: 400px; background: var(--background-color); border-radius: 20px; box-shadow: 7px 7px 15px var(--shadow-dark), -7px -7px 15px var(--shadow-light); animation: scaleUp 0.3s ease; }
+        @keyframes scaleUp { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        
+        .close-modal-btn {
+            position: absolute; top: 15px; right: 15px; width: 30px; height: 30px; border-radius: 50%;
+            background: var(--background-color); border: none; color: var(--text-color);
+            box-shadow: 3px 3px 6px var(--shadow-dark), -3px -3px 6px var(--shadow-light);
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .close-modal-btn:hover { color: #ff4757; box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light); }
+
+        .settings-item { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding: 5px 0; }
+        .settings-label { font-size: 16px; font-weight: 500; text-align: left; }
+        
+        .toggle-switch { position: relative; width: 50px; height: 26px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: var(--background-color); transition: .4s; border-radius: 34px; box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light); }
+        .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background-color: var(--text-light); transition: .4s; border-radius: 50%; box-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+        input:checked + .slider { background-color: var(--background-color); }
+        input:checked + .slider:before { transform: translateX(24px); background-color: var(--success-color); }
+        
+        .checkbox-container { display: flex; align-items: center; margin-top: 30px; font-size: 14px; color: var(--text-light); cursor: pointer; justify-content: center; }
+        .custom-checkbox { width: 18px; height: 18px; margin-right: 10px; border-radius: 4px; background: var(--background-color); box-shadow: inset 2px 2px 4px var(--shadow-dark), inset -2px -2px 4px var(--shadow-light); position: relative; }
+        .custom-checkbox.checked::after { content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; color: var(--primary-color); position: absolute; left: 3px; top: 2px; font-size: 10px; }
+
+        #timer-display { font-size: 40px; font-weight: 700; color: var(--primary-color); margin: 10px 0; }
+        
+        input[type="text"], input[type="number"], select { width: 100%; padding: 14px; margin: 10px 0 20px 0; border: none; font-size: 16px; border-radius: 10px; background-color: var(--background-color); color: var(--text-color); box-shadow: inset 3px 3px 7px var(--shadow-dark), inset -3px -3px 7px var(--shadow-light); outline: none; }
+        #referral-link-display { padding: 15px; text-align: center; font-weight: 600; font-size: 14px; background: var(--background-color); margin-bottom: 20px; word-wrap: break-word; border-radius: 10px; color: var(--primary-color); box-shadow: inset 2px 2px 5px var(--shadow-dark), inset -2px -2px 5px var(--shadow-light); user-select: text; }
+        #rules-list { list-style: none; padding-left: 0; text-align: left; }
+        #rules-list li { margin-bottom: 15px; padding-left: 25px; position: relative; }
+        #rules-list li::before { content: '\f00c'; font-family: 'Font Awesome 6 Free'; font-weight: 900; color: var(--primary-color); position: absolute; left: 0; top: 2px; }
+
+        .bottom-nav-bar { position: fixed; bottom: 0; left: 0; right: 0; max-width: 500px; margin: 0 auto; height: 70px; background: var(--background-color); display: grid; grid-template-columns: repeat(5, 1fr); box-shadow: 0 -5px 15px rgba(0,0,0,0.1); z-index: 90; }
+        .nav-button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--text-light); text-decoration: none; font-size: 11px; font-weight: 500; border: none; background: transparent; cursor: pointer; transition: all 0.2s ease; }
+        .nav-button.active, .nav-button:hover { color: var(--primary-color); }
+        .nav-button i { font-size: 20px; }
+        .nav-button.center-nav { transform: translateY(-20px); }
+        .nav-button.center-nav .icon-circle { width: 50px; height: 50px; background: var(--primary-color); border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 4px 4px 10px var(--shadow-dark); color: white; margin-bottom: 2px; }
+        .nav-button.center-nav.active .icon-circle { background: var(--success-color); }
+        .nav-button.center-nav i { font-size: 24px; color: white; }
+
+        .spinner { border: 3px solid rgba(0, 0, 0, 0.1); border-left-color: var(--primary-color); border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+
+<body>
+    <audio id="bg-music" loop>
+        <source src="./audio/default.mp3" type="audio/mpeg">
+    </audio>
+
+    <div class="top-controls">
+        <button class="control-btn" id="theme-btn"><i class="fa-solid fa-moon"></i></button>
+        <button class="control-btn" id="settings-btn"><i class="fa-solid fa-gear"></i></button>
+    </div>
+
+    <div class="container">
+        <div id="home-page" class="page active">
+            <div class="card user-profile-card">
+                <img id="profile-pic" src="" alt="Profile" class="profile-pic">
+                <div id="user-name" class="user-name">Loading...</div>
+                <div id="welcome-msg" class="welcome-msg">Welcome</div>
+                <div class="balance-display">
+                    <div class="label">Total Balance</div>
+                    <div class="amount" id="total-balance">0.0000</div>
+                    <div class="label">USDT</div>
+                </div>
+                 <div class="ads-counter">
+                    <div class="label">Today's Ads Viewed</div>
+                    <div class="value" id="today-ads-viewed">0 / 1000</div>
+                </div>
+                <button class="action-button primary" id="start-earning-button"><i class="fa-solid fa-rocket"></i><span>Start Earning</span></button>
+            </div>
+        </div>
+
+        <div id="withdraw-page" class="page">
+            <div class="card">
+                <h3 class="card-title">Withdraw Funds</h3>
+                <form id="withdraw-form">
+                    <select id="method" name="method" required>
+                        <option value="" disabled selected>Select Payment Method</option>
+                    </select>
+                    <input type="text" id="account-number" placeholder="Enter Wallet Address / Account ID" required>
+                    <input type="number" step="0.0001" id="withdraw-amount" placeholder="Amount in USDT" required>
+                    <button type="submit" class="action-button primary" id="withdraw-submit-button">Request Withdraw</button>
+                </form>
+            </div>
+        </div>
+
+        <div id="refer-page" class="page">
+            <div class="card">
+                 <h3 class="card-title">Invite & Earn</h3>
+                 <p style="text-align: center; margin-bottom: 20px; color: var(--text-light);">Earn 30% lifetime commission from friends!</p>
+                 <div id="referral-link-display">Generating link...</div>
+                 <button class="action-button primary" id="copy-link-button"><i class="fa-solid fa-copy"></i><span>Copy Link</span></button>
+            </div>
+        </div>
+
+        <div id="tasks-page" class="page">
+             <div class="card task-status-card">
+                <h3 class="card-title">Daily Tasks</h3>
+                <p id="task-instructions">Loading tasks...</p>
+             </div>
+             <div class="wheel-container">
+                 <div class="pointer"></div>
+                 <div id="wheel" class="wheel"></div>
+             </div>
+             <button class="action-button primary" id="start-task-button"><i class="fa-solid fa-play"></i><span>Watch Ad</span></button>
+
+             <div class="special-tasks-wrapper">
+                 <div class="card">
+                    <h3 class="card-title">Special Offers</h3>
+                    <div id="special-tasks-container"></div>
+                 </div>
+             </div>
+        </div>
+        
+        <div id="rules-page" class="page">
+            <div class="card">
+                <h3 class="card-title">Rules</h3>
+                <ul id="rules-list">
+                    <li>Watch 5 ads, click 6th ad for spin.</li>
+                    <li>Stay on clicked ad for 60 seconds.</li>
+                    <li>Complete special tasks for bonus.</li>
+                    <li>Refer friends for 30% commission.</li>
+                    <li>No VPN or Multiple Accounts.</li>
+                    <li>Withdrawals in 24 hours.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+    
+    <div id="settings-modal" class="modal-overlay">
+        <div class="modal-content">
+            <button class="close-modal-btn" id="close-settings"><i class="fa-solid fa-xmark"></i></button>
+            <h3 class="card-title">Settings</h3>
+            
+            <div class="settings-item">
+                <span class="settings-label">Music</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="music-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="settings-item">
+                <span class="settings-label">Instant Reward</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="reward-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="settings-item">
+                <span class="settings-label">Change Profile</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="profile-toggle">
+                    <span class="slider"></span>
+                </label>
+            </div>
+
+            <div class="checkbox-container" id="sync-settings-container">
+                <div class="custom-checkbox" id="sync-checkbox"></div>
+                <span>Sync Settings</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="click-task-timer-modal" class="modal-overlay">
+        <div class="modal-content">
+            <h3 class="card-title">Verifying</h3>
+            <p>Please wait on the site.</p>
+            <div id="timer-display">60</div>
+            <p>seconds remaining...</p>
+        </div>
+    </div>
+
+    <div class="bottom-nav-bar">
+        <button class="nav-button" onclick="showPage('withdraw-page', this)"><i class="fa-solid fa-wallet"></i><span>Wallet</span></button>
+        <button class="nav-button" onclick="showPage('refer-page', this)"><i class="fa-solid fa-user-plus"></i><span>Refer</span></button>
+        <button class="nav-button center-nav active" onclick="showPage('home-page', this)">
+            <div class="icon-circle"><i class="fa-solid fa-house"></i></div>
+        </button>
+        <button class="nav-button" onclick="showPage('tasks-page', this)"><i class="fa-solid fa-rocket"></i><span>Tasks</span></button>
+        <button class="nav-button" onclick="showPage('rules-page', this)"><i class="fa-solid fa-scroll"></i><span>Rules</span></button>
+    </div>
+
+    <script>
+        const config = {
+            BOT_TOKEN: 'YOUR_BOT_TOKEN_HERE', // <-- আপনার বট টোকেন দিন
+            ADMIN_CHAT_ID: 'YOUR_ADMIN_CHAT_ID', // <-- আপনার অ্যাডমিন টেলিগ্রাম চ্যাট আইডি দিন (যেমন: 123456789)
+            BOT_USERNAME: 'Pixel_Earn_Bot',
+            MONETAG_ZONE_ID: '10244992', 
+            DAILY_AD_LIMIT: 1000,
+            ADS_PER_CLICK_TASK: 6,
+            CLICK_TASK_WAIT_SECONDS: 60,
+            SPIN_REWARDS_IN_USDT: [0.0001, 0.0002, 0.0003, 0.0001, 0.0005, 0.0002, 0.0004, 0.0001],
+            INSTANT_REWARD_AMOUNT: 0.001,
+            INTERNAL_POINTS_MULTIPLIER: 1000000,
+            DEFAULT_PIC: './images/default.jpg',
+            withdrawalMethods: ['USDT (TRC20)', 'XROCKET BOT'],
+            SPECIAL_TASKS: [
+                { id: 1, title: 'Join Channel 1', url: 'https://t.me/ETC_Creator', reward: 1.0 },
+                { id: 2, title: 'Join Channel 2', url: 'https://t.me/Hyper_10_Squad', reward: 1.0 },
+                { id: 3, title: 'Join Channel 3', url: 'https://t.me/Duah_Moments', reward: 1.0 }
+            ],
+            MIN_WITHDRAW_AMOUNT: 5 // <-- নূন্যতম উইথড্রয়াল পরিমাণ সেট করতে পারেন
+        };
+
+        const tg = window.Telegram?.WebApp;
+        
+        let state = {
+            internalPoints: 0,
+            adViewCountForClickTask: 0,
+            todayAdsViewed: 0,
+            isSpinning: false,
+            completedSpecialTasks: [],
+            settings: {
+                music: true,
+                instantReward: false,
+                useDefaultProfile: false,
+                sync: true,
+                theme: 'light'
+            }
+        };
+
+        const DOMElements = {
+            pages: document.querySelectorAll('.page'),
+            navButtons: document.querySelectorAll('.nav-button'),
+            profilePic: document.getElementById('profile-pic'),
+            userName: document.getElementById('user-name'),
+            welcomeMsg: document.getElementById('welcome-msg'),
+            totalBalance: document.getElementById('total-balance'),
+            todayAdsViewed: document.getElementById('today-ads-viewed'),
+            startEarningButton: document.getElementById('start-earning-button'),
+            referralLinkDisplay: document.getElementById('referral-link-display'),
+            copyLinkButton: document.getElementById('copy-link-button'),
+            taskInstructions: document.getElementById('task-instructions'),
+            wheel: document.getElementById('wheel'),
+            startTaskButton: document.getElementById('start-task-button'),
+            clickTaskTimerModal: document.getElementById('click-task-timer-modal'),
+            timerDisplay: document.getElementById('timer-display'),
+            specialTasksContainer: document.getElementById('special-tasks-container'),
+            methodSelect: document.getElementById('method'),
+            audio: document.getElementById('bg-music'),
+            themeBtn: document.getElementById('theme-btn'),
+            settingsBtn: document.getElementById('settings-btn'),
+            settingsModal: document.getElementById('settings-modal'),
+            closeSettingsBtn: document.getElementById('close-settings'),
+            toggles: {
+                music: document.getElementById('music-toggle'),
+                reward: document.getElementById('reward-toggle'),
+                profile: document.getElementById('profile-toggle')
+            },
+            syncContainer: document.getElementById('sync-settings-container'),
+            syncCheckbox: document.getElementById('sync-checkbox'),
+            // Withdraw Form elements
+            withdrawForm: document.getElementById('withdraw-form'),
+            withdrawAmountInput: document.getElementById('withdraw-amount'),
+            accountNumberInput: document.getElementById('account-number'),
+            withdrawSubmitButton: document.getElementById('withdraw-submit-button')
+        };
+
+        const toUSDT = (points) => (points / config.INTERNAL_POINTS_MULTIPLIER).toFixed(4);
+        const toPoints = (usdt) => Math.round(parseFloat(usdt) * config.INTERNAL_POINTS_MULTIPLIER);
+        const safeTgAlert = (msg) => tg?.showAlert ? tg.showAlert(msg) : alert(msg);
+        
+        /**
+         * নতুন ফাংশন: উইথড্রয়াল রিকোয়েস্ট অ্যাডমিনকে পাঠানো
+         */
+        async function sendWithdrawNotification(amount, method, account) {
+            if (!config.BOT_TOKEN || !config.ADMIN_CHAT_ID) {
+                console.error("BOT_TOKEN or ADMIN_CHAT_ID is not configured.");
+                safeTgAlert("Withdrawal system error: Admin contact info missing.");
+                return false;
+            }
+
+            const user = tg?.initDataUnsafe?.user;
+            const userName = user ? `@${user.username || 'N/A'}` : 'Guest User';
+            const userFullName = user ? `${user.first_name} ${user.last_name || ''}` : 'N/A';
+            const userId = user?.id || 'N/A';
+            const timestamp = new Date().toLocaleString();
+
+            const messageText = `
+💰 **New Withdrawal Request!**
+---
+👤 **User:** [${userFullName}](tg://user?id=${userId})
+🆔 **User ID:** \`${userId}\`
+📧 **Username:** ${userName}
+---
+💵 **Amount:** **${amount} USDT**
+💳 **Method:** ${method}
+📍 **Account/Address:** \`${account}\`
+---
+🕒 **Time:** ${timestamp}
+            `;
+            
+            const telegramApiUrl = `https://api.telegram.org/bot${config.BOT_TOKEN}/sendMessage`;
+            
+            try {
+                const response = await fetch(telegramApiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        chat_id: config.ADMIN_CHAT_ID,
+                        text: messageText.trim(),
+                        parse_mode: 'Markdown',
+                        disable_web_page_preview: true
+                    })
+                });
+
+                const data = await response.json();
+                if (data.ok) {
+                    console.log("Admin notified successfully.");
+                    return true;
+                } else {
+                    console.error("Failed to send Telegram message:", data);
+                    safeTgAlert(`Error: Telegram notification failed. ${data.description}`);
+                    return false;
+                }
+            } catch (error) {
+                console.error("Network error sending Telegram message:", error);
+                safeTgAlert("Network error. Please check your connection.");
+                return false;
+            }
+        }
+        
+        /**
+         * নতুন ফাংশন: উইথড্রয়াল ফর্ম জমা দেওয়ার সময় কল করা হবে
+         */
+        async function handleWithdraw(e) {
+            e.preventDefault();
+            
+            const method = DOMElements.methodSelect.value;
+            const account = DOMElements.accountNumberInput.value.trim();
+            const amount = parseFloat(DOMElements.withdrawAmountInput.value);
+            const currentBalance = parseFloat(toUSDT(state.internalPoints));
+
+            if (!method) return safeTgAlert("Please select a withdrawal method.");
+            if (!account) return safeTgAlert("Please enter your wallet address or account ID.");
+            if (isNaN(amount) || amount <= 0) return safeTgAlert("Please enter a valid amount.");
+            if (amount < config.MIN_WITHDRAW_AMOUNT) return safeTgAlert(`Minimum withdrawal is ${config.MIN_WITHDRAW_AMOUNT} USDT.`);
+            if (amount > currentBalance) return safeTgAlert("Insufficient balance.");
+            
+            DOMElements.withdrawSubmitButton.disabled = true;
+            DOMElements.withdrawSubmitButton.innerHTML = `<span class="spinner"></span><span>Processing...</span>`;
+
+            // অ্যাডমিনকে নোটিফিকেশন পাঠানো
+            const success = await sendWithdrawNotification(amount.toFixed(4), method, account);
+
+            if (success) {
+                // ব্যালেন্স আপডেট
+                state.internalPoints -= toPoints(amount);
+                saveState();
+                updateUI();
+                
+                safeTgAlert(`Withdrawal request for ${amount.toFixed(4)} USDT submitted successfully. Admin has been notified.`);
+                
+                // ফর্ম রিসেট
+                DOMElements.withdrawForm.reset();
+            } else {
+                safeTgAlert("Withdrawal request failed. Please try again.");
+            }
+            
+            DOMElements.withdrawSubmitButton.disabled = false;
+            DOMElements.withdrawSubmitButton.innerHTML = `Request Withdraw`;
+        }
+
+        function applyTheme(theme) {
+            document.documentElement.setAttribute('data-theme', theme);
+            const icon = DOMElements.themeBtn.querySelector('i');
+            icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+            createWheel(config.SPIN_REWARDS_IN_USDT); 
+        }
+
+        function toggleTheme() {
+            state.settings.theme = state.settings.theme === 'light' ? 'dark' : 'light';
+            applyTheme(state.settings.theme);
+            saveSettings();
+        }
+
+        function updateMusicState() {
+            if (state.settings.music) {
+                DOMElements.audio.play().catch(() => {
+                    document.addEventListener('click', () => DOMElements.audio.play(), { once: true });
+                });
+            } else {
+                DOMElements.audio.pause();
+            }
+        }
+
+        function updateProfileDisplay() {
+            const user = tg?.initDataUnsafe?.user;
+            if (state.settings.useDefaultProfile || !user?.photo_url) {
+                DOMElements.profilePic.src = config.DEFAULT_PIC;
+            } else {
+                DOMElements.profilePic.src = user.photo_url;
+            }
+        }
+
+        function showPage(pageId, buttonEl) {
+            DOMElements.pages.forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            
+            DOMElements.navButtons.forEach(btn => btn.classList.remove('active'));
+            if(buttonEl) buttonEl.classList.add('active');
+            else {
+                if(pageId === 'home-page') DOMElements.navButtons[2].classList.add('active');
+                if(pageId === 'tasks-page') DOMElements.navButtons[3].classList.add('active');
+                if(pageId === 'withdraw-page') DOMElements.navButtons[0].classList.add('active');
+                if(pageId === 'refer-page') DOMElements.navButtons[1].classList.add('active');
+                if(pageId === 'rules-page') DOMElements.navButtons[4].classList.add('active');
+            }
+
+            if (tg) {
+                if (pageId === 'home-page') {
+                    tg.BackButton.hide();
+                } else {
+                    tg.BackButton.show();
+                    tg.BackButton.onClick(() => showPage('home-page'));
+                }
+            }
+        }
+
+        function updateUI() {
+            DOMElements.totalBalance.textContent = toUSDT(state.internalPoints);
+            DOMElements.todayAdsViewed.textContent = `${state.todayAdsViewed} / ${config.DAILY_AD_LIMIT}`;
+            
+            if (state.settings.instantReward) {
+                DOMElements.taskInstructions.textContent = `Instant Reward Mode Active. Watch ad for ${config.INSTANT_REWARD_AMOUNT} USDT.`;
+                DOMElements.taskInstructions.style.color = 'var(--success-color)';
+                DOMElements.startTaskButton.innerHTML = `<i class="fa-solid fa-bolt"></i><span>Fast Earn</span>`;
+            } else {
+                const isClickTask = state.adViewCountForClickTask >= config.ADS_PER_CLICK_TASK - 1;
+                if (isClickTask) {
+                    DOMElements.taskInstructions.textContent = `CLICK ad & wait ${config.CLICK_TASK_WAIT_SECONDS}s to SPIN!`;
+                    DOMElements.taskInstructions.style.color = '#ff4757';
+                    DOMElements.startTaskButton.innerHTML = `<i class="fa-solid fa-hand-pointer"></i><span>Click Ad</span>`;
+                } else {
+                    const adsNeeded = config.ADS_PER_CLICK_TASK - 1 - state.adViewCountForClickTask;
+                    DOMElements.taskInstructions.textContent = `Watch ${adsNeeded} more ads for Click Task.`;
+                    DOMElements.taskInstructions.style.color = 'var(--text-color)';
+                    DOMElements.startTaskButton.innerHTML = `<i class="fa-solid fa-play"></i><span>Watch Ad</span>`;
+                }
+            }
+
+            if (state.todayAdsViewed >= config.DAILY_AD_LIMIT) {
+                DOMElements.startTaskButton.disabled = true;
+                DOMElements.startTaskButton.textContent = "Limit Reached";
+            } else {
+                DOMElements.startTaskButton.disabled = state.isSpinning;
+            }
+
+            updateSpecialTasksUI();
+        }
+
+        function handleTaskAction() {
+            if (state.isSpinning || state.todayAdsViewed >= config.DAILY_AD_LIMIT) return;
+            
+            const adFunction = window[`show_${config.MONETAG_ZONE_ID}`];
+            if (typeof adFunction !== 'function') return safeTgAlert('Ad system loading...');
+            
+            const adPromise = adFunction();
+
+            if (state.settings.instantReward) {
+                // Instant Reward Mode
+                if (adPromise && typeof adPromise.then === 'function') {
+                    adPromise.then(() => {
+                        state.internalPoints += toPoints(config.INSTANT_REWARD_AMOUNT);
+                        state.todayAdsViewed++;
+                        safeTgAlert(`Earned ${config.INSTANT_REWARD_AMOUNT} USDT!`);
+                        saveState();
+                        updateUI();
+                    }).catch(() => safeTgAlert('Ad not completed.'));
+                } else {
+                    // Fallback simulation
+                    state.internalPoints += toPoints(config.INSTANT_REWARD_AMOUNT);
+                    state.todayAdsViewed++;
+                    saveState();
+                    updateUI();
+                }
+            } else {
+                // Classic Mode
+                const isClickTask = state.adViewCountForClickTask >= config.ADS_PER_CLICK_TASK - 1;
+                if (isClickTask) startClickTaskTimer();
+
+                if (adPromise && typeof adPromise.then === 'function') {
+                    adPromise.then(() => {
+                        if (!isClickTask) {
+                            state.adViewCountForClickTask++;
+                            state.todayAdsViewed++;
+                            saveState();
+                            updateUI();
+                        }
+                    }).catch(() => {
+                        if (isClickTask) {
+                            clearInterval(window.clickTimerInterval);
+                            DOMElements.clickTaskTimerModal.style.display = 'none';
+                        }
+                    });
+                } else if (!isClickTask) {
+                     state.adViewCountForClickTask++;
+                     state.todayAdsViewed++;
+                     saveState();
+                     updateUI();
+                }
+            }
+        }
+        
+        function startClickTaskTimer() {
+            DOMElements.clickTaskTimerModal.style.display = 'flex';
+            let timeLeft = config.CLICK_TASK_WAIT_SECONDS;
+            DOMElements.timerDisplay.textContent = timeLeft;
+
+            window.clickTimerInterval = setInterval(() => {
+                timeLeft--;
+                DOMElements.timerDisplay.textContent = timeLeft;
+                if (timeLeft <= 0) {
+                    clearInterval(window.clickTimerInterval);
+                    DOMElements.clickTaskTimerModal.style.display = 'none';
+                    state.adViewCountForClickTask = 0;
+                    state.todayAdsViewed++;
+                    triggerSpin(config.SPIN_REWARDS_IN_USDT);
+                }
+            }, 1000);
+        }
+
+        function triggerSpin(rewardsArray) {
+            state.isSpinning = true;
+            DOMElements.startTaskButton.disabled = true;
+            const wheel = DOMElements.wheel;
+            const winningReward = rewardsArray[Math.floor(Math.random() * rewardsArray.length)];
+            const winningIndex = rewardsArray.indexOf(winningReward);
+            const segmentAngle = 360 / rewardsArray.length;
+            const stopAngle = (winningIndex * segmentAngle) + (segmentAngle / 2);
+            const totalRotation = (360 * 10) + (360 - stopAngle) + (Math.random() * segmentAngle * 0.8) - (segmentAngle * 0.4); 
+
+            wheel.style.transform = `rotate(${totalRotation}deg)`;
+
+            setTimeout(() => {
+                state.isSpinning = false;
+                state.internalPoints += toPoints(winningReward);
+                safeTgAlert(`Won ${winningReward} USDT!`);
+                saveState();
+                updateUI();
+                tg?.HapticFeedback?.notificationOccurred('success');
+                wheel.style.transition = 'none';
+                wheel.style.transform = `rotate(${totalRotation % 360}deg)`;
+                setTimeout(() => { wheel.style.transition = 'transform 6s cubic-bezier(0.2, 0.8, 0.2, 1)'; }, 50);
+            }, 6500);
+        }
+
+        function createWheel(rewardsArray) {
+            const wheel = DOMElements.wheel;
+            wheel.innerHTML = '';
+            const numSegments = rewardsArray.length;
+            const segmentAngle = 360 / numSegments;
+            const themeColors = document.documentElement.getAttribute('data-theme') === 'dark' ? ['#2c2f38', '#3a3d46'] : ['#e0e5ec', '#ffffff'];
+
+            for (let i = 0; i < numSegments; i++) {
+                const segment = document.createElement('div');
+                segment.className = 'segment';
+                segment.style.transform = `rotate(${i * segmentAngle}deg) skewY(${90 - segmentAngle}deg)`;
+                segment.style.background = themeColors[i % themeColors.length];
+                wheel.appendChild(segment);
+                
+                const textSpan = document.createElement('span');
+                textSpan.className = 'wheel-text';
+                textSpan.textContent = rewardsArray[i].toFixed(4);
+                const textAngle = (i * segmentAngle) + (segmentAngle / 2);
+                const angleRad = (textAngle - 90) * (Math.PI / 180);
+                textSpan.style.left = `${140 + 98 * Math.cos(angleRad)}px`;
+                textSpan.style.top = `${140 + 98 * Math.sin(angleRad)}px`;
+                textSpan.style.transform = `translate(-50%, -50%) rotate(${textAngle}deg)`;
+                wheel.appendChild(textSpan);
+            }
+        }
+        
+        function renderSpecialTasks() {
+            DOMElements.specialTasksContainer.innerHTML = '';
+            config.SPECIAL_TASKS.forEach(task => {
+                DOMElements.specialTasksContainer.innerHTML += `
+                    <div class="special-task-card">
+                        <h4>${task.title}</h4>
+                        <p>Reward: ${task.reward.toFixed(2)} USDT</p>
+                        <button class="action-button primary" id="task-btn-${task.id}">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i><span>Join</span>
+                        </button>
+                    </div>`;
+            });
+            setTimeout(attachSpecialTaskListeners, 100);
+        }
+
+        function attachSpecialTaskListeners() {
+            config.SPECIAL_TASKS.forEach(task => {
+                const button = document.getElementById(`task-btn-${task.id}`);
+                button.onclick = () => {
+                    if (button.classList.contains('completed')) return;
+                    if (!button.dataset.verifying) {
+                        tg?.openLink ? tg.openLink(task.url) : window.open(task.url, '_blank');
+                        button.dataset.verifying = true;
+                        button.innerHTML = `<i class="fa-solid fa-check-double"></i><span>Verify</span>`;
+                    } else {
+                        button.innerHTML = `<span class="spinner"></span>`;
+                        setTimeout(() => {
+                            if (!state.completedSpecialTasks.includes(task.id)) {
+                                state.internalPoints += toPoints(task.reward);
+                                state.completedSpecialTasks.push(task.id);
+                                safeTgAlert(`Completed! +${task.reward} USDT`);
+                                saveState();
+                                updateUI();
+                            }
+                        }, 2000);
+                    }
+                };
+            });
+            updateSpecialTasksUI();
+        }
+
+        function updateSpecialTasksUI() {
+            config.SPECIAL_TASKS.forEach(task => {
+                const button = document.getElementById(`task-btn-${task.id}`);
+                if (button && state.completedSpecialTasks.includes(task.id)) {
+                    button.classList.add('completed');
+                    button.innerHTML = `<i class="fa-solid fa-check"></i><span>Done</span>`;
+                }
+            });
+        }
+        
+        function saveState() { 
+            if (state.settings.sync) {
+                localStorage.setItem('cryptoSpinner_v2', JSON.stringify(state)); 
+            }
+        }
+        
+        function loadState() {
+            const saved = localStorage.getItem('cryptoSpinner_v2');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                state = { ...state, ...parsed };
+                // Ensure settings structure exists if migrating from old version
+                if (!state.settings) state.settings = { music: true, instantReward: false, useDefaultProfile: false, sync: true, theme: 'light' };
+            }
+        }
+
+        function saveSettings() {
+            state.settings.music = DOMElements.toggles.music.checked;
+            state.settings.instantReward = DOMElements.toggles.reward.checked;
+            state.settings.useDefaultProfile = DOMElements.toggles.profile.checked;
+            state.settings.sync = DOMElements.syncCheckbox.classList.contains('checked');
+            
+            updateMusicState();
+            updateProfileDisplay();
+            updateUI();
+            
+            if (state.settings.sync) saveState();
+            else localStorage.removeItem('cryptoSpinner_v2');
+        }
+
+        function openSettings() { DOMElements.settingsModal.style.display = 'flex'; }
+        function closeSettings() { DOMElements.settingsModal.style.display = 'none'; }
+
+        async function initApp() {
+            loadState();
+            
+            // Monetag
+            const script = document.createElement('script');
+            script.src = `//libtl.com/sdk.js`;
+            script.dataset.zone = config.MONETAG_ZONE_ID;
+            script.dataset.sdk = `show_${config.MONETAG_ZONE_ID}`;
+            document.body.appendChild(script);
+
+            // Telegram Init
+            if (tg) {
+                tg.ready();
+                tg.expand();
+                tg.disableVerticalSwipes();
+                tg.SettingsButton.show();
+                tg.SettingsButton.onClick(openSettings);
+                
+                const user = tg.initDataUnsafe?.user;
+                DOMElements.userName.textContent = user ? (user.first_name + ' ' + (user.last_name || '')) : 'Guest User';
+                DOMElements.welcomeMsg.textContent = user ? `Welcome, ${user.first_name}!` : 'Welcome!';
+                DOMElements.referralLinkDisplay.textContent = `https://t.me/${config.BOT_USERNAME}?startapp=${user?.id || 'ref'}`;
+            }
+
+            // Populate UI from Settings State
+            applyTheme(state.settings.theme);
+            DOMElements.toggles.music.checked = state.settings.music;
+            DOMElements.toggles.reward.checked = state.settings.instantReward;
+            DOMElements.toggles.profile.checked = state.settings.useDefaultProfile;
+            if(state.settings.sync) DOMElements.syncCheckbox.classList.add('checked');
+            
+            updateMusicState();
+            updateProfileDisplay();
+
+            // Event Listeners
+            DOMElements.themeBtn.onclick = toggleTheme;
+            DOMElements.settingsBtn.onclick = openSettings;
+            DOMElements.closeSettingsBtn.onclick = closeSettings;
+            
+            Object.values(DOMElements.toggles).forEach(toggle => toggle.addEventListener('change', saveSettings));
+            
+            DOMElements.syncContainer.onclick = () => {
+                DOMElements.syncCheckbox.classList.toggle('checked');
+                saveSettings();
+            };
+
+            config.withdrawalMethods.forEach(m => {
+                const opt = document.createElement('option');
+                opt.value = m; opt.textContent = m;
+                DOMElements.methodSelect.appendChild(opt);
+            });
+
+            // নতুন উইথড্রয়াল ইভেন্ট লিসেনার
+            DOMElements.withdrawForm.onsubmit = handleWithdraw;
+
+            DOMElements.startTaskButton.onclick = handleTaskAction;
+            DOMElements.startEarningButton.onclick = () => showPage('tasks-page');
+            DOMElements.copyLinkButton.onclick = () => {
+                 navigator.clipboard.writeText(DOMElements.referralLinkDisplay.textContent);
+                 safeTgAlert('Link Copied!');
+            };
+
+            createWheel(config.SPIN_REWARDS_IN_USDT);
+            renderSpecialTasks();
+            updateUI();
+            
+            // Backup save
+            setInterval(() => { if(state.settings.sync) saveState(); }, 30000);
+        }
+        
+        window.addEventListener('load', initApp);
+    </script>
+</body>
+</html>
